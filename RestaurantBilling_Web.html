@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurant POS — Billing System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+============================================================ */
+:root {
+  --bg:        #0d0d1a;
+  --bg2:       #12121f;
+  --bg3:       #181828;
+  --card:      #1c1c30;
+  --card2:     #21213a;
+  --border:    #2a2a46;
+  --border2:   #35355a;
+  --accent:    #ff8c00;
+  --accent2:   #ff6400;
+  --accent3:   #ffb347;
+  --success:   #22c97a;
+  --danger:    #ff4545;
+  --info:      #3ab0e8;
+  --txt:       #e8e8f0;
+  --txt2:      #9090b8;
+  --txt3:      #5a5a80;
+  --veg:       #22c97a;
+  --nonveg:    #ff4545;
+  --shadow:    0 8px 32px rgba(0,0,0,0.5);
+  --shadow2:   0 2px 12px rgba(0,0,0,0.35);
+  --radius:    12px;
+  --radius2:   8px;
+  --radius3:   20px;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --anim:      0.22s cubic-bezier(.4,0,.2,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--txt);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+button { cursor: pointer; font-family: var(--font-body); }
+input, select { font-family: var(--font-body); }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--txt3); }
+
+/* ============================================================
+   LOGIN SCREEN
+============================================================ */
+#loginScreen {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 30% 40%, #1a0a3a 0%, #0d0d1a 60%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.5s, transform 0.5s;
+}
+#loginScreen.hide { opacity: 0; pointer-events: none; transform: scale(1.04); }
+
+.login-bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+.orb1 { width: 400px; height: 400px; background: rgba(255,140,0,0.08); top: -100px; right: -100px; }
+.orb2 { width: 300px; height: 300px; background: rgba(58,176,232,0.06); bottom: -50px; left: -80px; }
+
+.login-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 48px 44px;
+  width: 420px;
+  position: relative;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
+  animation: slideUp 0.6s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes slideUp {
+  from { opacity:0; transform: translateY(30px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+.login-icon { font-size: 48px; text-align: center; margin-bottom: 6px; }
+.login-title {
+  font-family: var(--font-head);
+  font-size: 28px; font-weight: 800;
+  text-align: center; color: var(--txt);
+  margin-bottom: 6px;
+}
+.login-sub { text-align: center; color: var(--txt2); font-size: 13px; margin-bottom: 32px; }
+
+.form-group { margin-bottom: 18px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--txt2); margin-bottom: 7px; display: block; letter-spacing: 0.05em; text-transform: uppercase; }
+.form-input {
+  width: 100%; padding: 12px 16px;
+  background: var(--bg2); border: 1.5px solid var(--border);
+  border-radius: var(--radius2); color: var(--txt); font-size: 14px;
+  transition: border-color var(--anim), box-shadow var(--anim);
+  outline: none;
+}
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,140,0,0.15); }
+
+.btn-login {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: var(--radius2);
+  color: #fff; font-size: 15px; font-weight: 700;
+  font-family: var(--font-head); letter-spacing: 0.04em;
+  transition: opacity var(--anim), transform var(--anim), box-shadow var(--anim);
+  box-shadow: 0 4px 20px rgba(255,140,0,0.35);
+  margin-top: 8px;
+}
+.btn-login:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 28px rgba(255,140,0,0.45); }
+.btn-login:active { transform: translateY(0); }
+
+.login-hint {
+  text-align: center; color: var(--txt3); font-size: 11px; margin-top: 20px;
+  font-family: var(--font-mono);
+}
+.login-error {
+  color: var(--danger); font-size: 12px; text-align: center;
+  margin-top: 10px; min-height: 18px;
+}
+
+/* ============================================================
+   MAIN APP
+============================================================ */
+#app { display: none; flex-direction: column; height: 100vh; }
+#app.show { display: flex; }
+
+/* TOP BAR */
+.topbar {
+  height: 56px; background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 18px; flex-shrink: 0;
+  z-index: 100;
+}
+.topbar-logo { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topbar-logo span:first-child { font-size: 22px; }
+.topbar-logo-text {
+  font-family: var(--font-head);
+  font-size: 17px; font-weight: 800;
+  color: var(--accent); letter-spacing: -0.02em;
+}
+
+.search-wrap { flex: 1; max-width: 420px; position: relative; }
+.search-input {
+  width: 100%; padding: 9px 16px 9px 38px;
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: 30px; color: var(--txt); font-size: 13px;
+  outline: none; transition: border-color var(--anim), box-shadow var(--anim);
+}
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,140,0,0.12); }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--txt3); font-size: 14px; pointer-events: none; }
+
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.user-badge {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 12px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 30px;
+  font-size: 12px; color: var(--txt2);
+}
+.user-badge strong { color: var(--txt); font-weight: 600; }
+.role-tag {
+  font-size: 10px; font-family: var(--font-mono);
+  padding: 2px 6px; border-radius: 4px;
+  background: rgba(255,140,0,0.15); color: var(--accent);
+}
+
+.btn-sm {
+  padding: 7px 14px; border-radius: 8px; border: none;
+  font-size: 12px; font-weight: 600;
+  transition: all var(--anim);
+}
+.btn-sm.success { background: rgba(34,201,122,0.15); color: var(--success); border: 1px solid rgba(34,201,122,0.3); }
+.btn-sm.success:hover { background: rgba(34,201,122,0.25); }
+.btn-sm.danger { background: rgba(255,69,69,0.12); color: var(--danger); border: 1px solid rgba(255,69,69,0.25); }
+.btn-sm.danger:hover { background: rgba(255,69,69,0.22); }
+
+/* MAIN LAYOUT */
+.main-layout {
+  display: flex; flex: 1; overflow: hidden; gap: 0;
+}
+
+/* ============================================================
+   LEFT: MENU PANEL
+============================================================ */
+.menu-panel {
+  flex: 1; display: flex; flex-direction: column;
+  border-right: 1px solid var(--border); overflow: hidden;
+  min-width: 0;
+}
+
+.filter-bar {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 0 16px; display: flex; align-items: center; gap: 12px;
+  flex-shrink: 0; height: 48px;
+}
+.filter-label { font-size: 11px; color: var(--txt3); text-transform: uppercase; letter-spacing: 0.05em; }
+.filter-select {
+  padding: 5px 10px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 7px; color: var(--txt); font-size: 12px;
+  outline: none; cursor: pointer;
+}
+.filter-toggle {
+  padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border);
+  background: transparent; font-size: 11px; font-weight: 600;
+  color: var(--txt2); transition: all var(--anim);
+}
+.filter-toggle.veg.active { background: rgba(34,201,122,0.15); color: var(--veg); border-color: rgba(34,201,122,0.4); }
+.filter-toggle.nonveg.active { background: rgba(255,69,69,0.12); color: var(--nonveg); border-color: rgba(255,69,69,0.3); }
+.filter-toggle:hover { border-color: var(--border2); color: var(--txt); }
+
+/* CATEGORY TABS */
+.cat-bar {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; overflow-x: auto; flex-shrink: 0;
+}
+.cat-bar::-webkit-scrollbar { height: 0; }
+.cat-btn {
+  padding: 5px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+  background: transparent; color: var(--txt2); font-size: 12px; font-weight: 600;
+  white-space: nowrap; transition: all var(--anim);
+  flex-shrink: 0;
+}
+.cat-btn:hover { border-color: var(--border2); color: var(--txt); }
+.cat-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 3px 12px rgba(255,140,0,0.35); }
+
+/* ITEM COUNT */
+.item-count-bar {
+  padding: 6px 16px; font-size: 11px; color: var(--txt3);
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono); flex-shrink: 0;
+}
+
+/* MENU GRID */
+.menu-scroll { flex: 1; overflow-y: auto; padding: 14px; }
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.food-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px; cursor: pointer;
+  transition: all var(--anim);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.food-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,140,0,0.04) 0%, transparent 60%);
+  opacity: 0; transition: opacity var(--anim);
+}
+.food-card:hover { border-color: var(--accent); background: var(--card2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,140,0,0.18); }
+.food-card:hover::before { opacity: 1; }
+.food-card:active { transform: translateY(0); }
+
+.card-top { display: flex; align-items: center; justify-content: space-between; }
+.veg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.veg-dot.veg { background: var(--veg); box-shadow: 0 0 6px rgba(34,201,122,0.5); }
+.veg-dot.nonveg { background: var(--nonveg); box-shadow: 0 0 6px rgba(255,69,69,0.5); }
+.card-cat { font-size: 10px; color: var(--txt3); font-family: var(--font-mono); }
+
+.card-name { font-size: 13px; font-weight: 600; color: var(--txt); line-height: 1.35; }
+.card-desc { font-size: 10px; color: var(--txt3); line-height: 1.4; }
+
+.card-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.card-price { font-size: 15px; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
+.add-btn {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--accent); border: none; color: #fff;
+  font-size: 18px; font-weight: 700; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--anim); flex-shrink: 0;
+}
+.add-btn:hover { background: var(--accent2); transform: scale(1.12); }
+.add-btn:active { transform: scale(0.95); }
+
+.empty-state {
+  grid-column: 1/-1; text-align: center; padding: 60px 20px;
+  color: var(--txt3);
+}
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-size: 15px; }
+
+/* ============================================================
+   RIGHT: ORDER PANEL
+============================================================ */
+.order-panel {
+  width: 380px; flex-shrink: 0; display: flex;
+  flex-direction: column; background: var(--bg2);
+  overflow: hidden;
+}
+
+.order-header {
+  padding: 14px 16px; background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.order-title {
+  font-family: var(--font-head); font-size: 16px;
+  font-weight: 700; color: var(--txt);
+  display: flex; align-items: center; gap: 8px;
+}
+.order-badge {
+  background: var(--accent); color: #fff;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: 10px;
+  min-width: 22px; text-align: center;
+}
+
+/* TABLE DETAILS */
+.table-details {
+  padding: 12px 14px; background: var(--bg);
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.table-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.td-group { display: flex; flex-direction: column; gap: 4px; }
+.td-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--txt3); font-weight: 600; }
+.td-input {
+  padding: 7px 10px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--txt); font-size: 12px; outline: none;
+  transition: border-color var(--anim);
+}
+.td-input:focus { border-color: var(--accent); }
+.td-select {
+  padding: 7px 10px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--txt); font-size: 12px; outline: none; cursor: pointer;
+}
+
+/* ORDER ITEMS TABLE */
+.order-items-wrap { flex: 1; overflow-y: auto; }
+.order-table { width: 100%; border-collapse: collapse; }
+.order-table thead th {
+  padding: 8px 10px; font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--txt3); border-bottom: 1px solid var(--border);
+  background: var(--bg3); text-align: left; position: sticky; top: 0; z-index: 2;
+}
+.order-table tbody tr { border-bottom: 1px solid var(--border); transition: background var(--anim); }
+.order-table tbody tr:hover { background: var(--card); }
+.order-table tbody tr:nth-child(even) { background: rgba(255,255,255,0.018); }
+.order-table tbody tr:nth-child(even):hover { background: var(--card); }
+.order-table td { padding: 8px 10px; font-size: 12px; color: var(--txt); vertical-align: middle; }
+
+.qty-ctrl { display: flex; align-items: center; gap: 5px; }
+.qty-btn {
+  width: 22px; height: 22px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--card2);
+  color: var(--txt); font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--anim); flex-shrink: 0;
+}
+.qty-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,140,0,0.1); }
+.qty-num { font-family: var(--font-mono); font-size: 13px; font-weight: 600; min-width: 20px; text-align: center; color: var(--txt); }
+.del-btn {
+  width: 24px; height: 24px; border-radius: 6px;
+  border: 1px solid rgba(255,69,69,0.2); background: rgba(255,69,69,0.08);
+  color: var(--danger); font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--anim);
+}
+.del-btn:hover { background: rgba(255,69,69,0.2); border-color: rgba(255,69,69,0.4); }
+
+.order-empty {
+  padding: 40px 20px; text-align: center;
+  color: var(--txt3);
+}
+.order-empty .oe-icon { font-size: 32px; margin-bottom: 10px; }
+.order-empty p { font-size: 13px; }
+
+/* BILLING SUMMARY */
+.bill-summary {
+  border-top: 1px solid var(--border);
+  padding: 14px; background: var(--bg); flex-shrink: 0;
+}
+.bill-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.bill-input-group { display: flex; flex-direction: column; gap: 4px; }
+.bill-input-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--txt3); }
+.bill-input {
+  padding: 7px 10px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--txt); font-size: 12px; outline: none;
+  transition: border-color var(--anim);
+  font-family: var(--font-mono);
+}
+.bill-input:focus { border-color: var(--accent); }
+
+.divider { height: 1px; background: var(--border); margin: 10px 0; }
+
+.bill-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; }
+.bill-row .label { font-size: 12px; color: var(--txt2); }
+.bill-row .value { font-size: 12px; font-family: var(--font-mono); color: var(--txt); }
+.bill-row.grand { padding: 8px 0; }
+.bill-row.grand .label { font-family: var(--font-head); font-size: 15px; font-weight: 700; color: var(--txt); }
+.bill-row.grand .value { font-family: var(--font-head); font-size: 18px; font-weight: 800; color: var(--accent); }
+
+/* ACTION BUTTONS */
+.action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.btn-print {
+  padding: 12px; border: none; border-radius: var(--radius2);
+  font-family: var(--font-head); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.02em; transition: all var(--anim);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-print.invoice {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; box-shadow: 0 4px 16px rgba(255,140,0,0.35);
+}
+.btn-print.invoice:hover { box-shadow: 0 6px 22px rgba(255,140,0,0.5); transform: translateY(-1px); }
+.btn-print.token {
+  background: linear-gradient(135deg, #1a6fa8, #0f4a7a);
+  color: #fff; box-shadow: 0 4px 16px rgba(58,176,232,0.25);
+  border: 1px solid rgba(58,176,232,0.3);
+}
+.btn-print.token:hover { box-shadow: 0 6px 22px rgba(58,176,232,0.4); transform: translateY(-1px); }
+.btn-print:active { transform: translateY(0) !important; }
+
+/* STATUS BAR */
+.statusbar {
+  height: 24px; background: var(--bg);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; flex-shrink: 0;
+}
+.status-msg { font-size: 11px; color: var(--txt3); font-family: var(--font-mono); transition: color 0.3s; }
+.status-msg.active { color: var(--accent3); }
+.status-time { font-size: 11px; color: var(--txt3); font-family: var(--font-mono); }
+
+/* ============================================================
+   PRINT INVOICE MODAL
+============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9990; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 18px; padding: 28px 32px; max-width: 560px; width: 95%;
+  transform: scale(0.95); transition: transform 0.25s;
+  box-shadow: var(--shadow);
+}
+.modal-overlay.show .modal-box { transform: scale(1); }
+.modal-title { font-family: var(--font-head); font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+.modal-sub { color: var(--txt2); font-size: 13px; margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.btn-cancel {
+  padding: 10px 20px; border-radius: 9px; border: 1px solid var(--border2);
+  background: transparent; color: var(--txt2); font-size: 13px; font-weight: 600;
+  transition: all var(--anim);
+}
+.btn-cancel:hover { border-color: var(--txt2); color: var(--txt); }
+.btn-confirm {
+  padding: 10px 24px; border-radius: 9px; border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; font-size: 13px; font-weight: 700;
+  transition: all var(--anim); box-shadow: 0 4px 14px rgba(255,140,0,0.3);
+}
+.btn-confirm:hover { box-shadow: 0 6px 20px rgba(255,140,0,0.45); transform: translateY(-1px); }
+
+/* ============================================================
+   PRINT STYLES — Invoice
+============================================================ */
+@media print {
+  body * { visibility: hidden !important; }
+  #printArea, #printArea * { visibility: visible !important; }
+  #printArea {
+    position: fixed; inset: 0;
+    background: #fff !important; color: #000 !important;
+  }
+}
+#printArea { display: none; }
+
+/* Invoice print layout */
+.invoice-print {
+  font-family: 'Arial', sans-serif;
+  color: #000; background: #fff;
+  max-width: 600px; margin: 0 auto; padding: 30px 40px;
+}
+.inv-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 16px; margin-bottom: 16px; }
+.inv-restaurant { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; }
+.inv-addr { font-size: 11px; color: #444; margin-top: 4px; }
+.inv-meta { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 14px; }
+.inv-tag { font-size: 16px; font-weight: 800; text-align: center; margin-bottom: 14px; letter-spacing: 0.08em; }
+.inv-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.inv-table th { padding: 7px 8px; border: 1px solid #ccc; font-size: 11px; background: #f0f0f0; text-align: left; }
+.inv-table td { padding: 7px 8px; border: 1px solid #ddd; font-size: 11px; }
+.inv-table .right { text-align: right; }
+.inv-totals { margin-left: auto; width: 220px; }
+.inv-total-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+.inv-grand { border-top: 2px solid #000; padding-top: 8px; margin-top: 8px; }
+.inv-grand .inv-total-row { font-size: 16px; font-weight: 800; }
+.inv-footer { text-align: center; border-top: 1px dashed #999; padding-top: 14px; margin-top: 16px; font-size: 11px; color: #666; }
+
+/* Token / Kitchen receipt */
+.token-print {
+  font-family: 'Courier New', monospace;
+  color: #000; background: #fff;
+  width: 280px; margin: 0 auto; padding: 16px 10px;
+}
+.tok-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 8px; }
+.tok-name { font-size: 15px; font-weight: 900; }
+.tok-phone { font-size: 10px; margin-top: 3px; }
+.tok-title { font-size: 20px; font-weight: 900; text-align: center; margin: 8px 0 4px; }
+.tok-num { font-size: 24px; font-weight: 900; text-align: center; margin-bottom: 8px; }
+.tok-line { border: none; border-top: 1px dashed #000; margin: 8px 0; }
+.tok-info { font-size: 10px; margin: 2px 0; }
+.tok-items { margin: 8px 0; }
+.tok-item { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; border-bottom: 1px dotted #ddd; }
+.tok-item-name { flex: 1; }
+.tok-item-qty { font-weight: 700; }
+.tok-total { font-size: 12px; font-weight: 700; text-align: center; margin-top: 8px; padding-top: 6px; border-top: 2px solid #000; }
+.tok-footer { text-align: center; font-size: 9px; margin-top: 10px; border-top: 1px dashed #999; padding-top: 8px; }
+
+/* ============================================================
+   TOAST NOTIFICATION
+============================================================ */
+.toast-container { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.toast {
+  padding: 10px 20px; border-radius: 30px;
+  background: var(--card2); border: 1px solid var(--border2);
+  color: var(--txt); font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow); white-space: nowrap;
+  animation: toastIn 0.3s cubic-bezier(.16,1,.3,1) both;
+}
+.toast.out { animation: toastOut 0.3s ease both; }
+@keyframes toastIn { from { opacity:0; transform: translateY(20px) scale(0.9); } to { opacity:1; transform: translateY(0) scale(1); } }
+@keyframes toastOut { from { opacity:1; transform: translateY(0) scale(1); } to { opacity:0; transform: translateY(-10px) scale(0.9); } }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     LOGIN SCREEN
+============================================================ -->
+<div id="loginScreen">
+  <div class="login-bg-orb orb1"></div>
+  <div class="login-bg-orb orb2"></div>
+  <div class="login-card">
+    <div class="login-icon">🍴</div>
+    <div class="login-title">Welcome Back</div>
+    <div class="login-sub">Sign in to continue billing</div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" id="loginUser" class="form-input" placeholder="Enter username" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" id="loginPass" class="form-input" placeholder="Enter password">
+    </div>
+    <div id="loginError" class="login-error"></div>
+    <button class="btn-login" onclick="handleLogin()">SIGN IN</button>
+    <div class="login-hint">admin / admin123 &nbsp;·&nbsp; cashier / cash123</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN APP
+============================================================ -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <span>🍽</span>
+      <span class="topbar-logo-text">Restaurant POS</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search food items..." oninput="handleSearch()">
+    </div>
+    <div class="topbar-right">
+      <div class="user-badge">
+        <span>👤</span>
+        <strong id="userNameDisplay">Admin</strong>
+        <span class="role-tag" id="userRoleDisplay">ADMIN</span>
+      </div>
+      <button class="btn-sm success" onclick="clearOrder()">＋ New Order</button>
+      <button class="btn-sm danger" onclick="handleLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <div class="main-layout">
+
+    <!-- LEFT: MENU -->
+    <div class="menu-panel">
+      <!-- Filter bar -->
+      <div class="filter-bar">
+        <span class="filter-label">Sort</span>
+        <select class="filter-select" id="sortSelect" onchange="applyFilters()">
+          <option value="name">Name A-Z</option>
+          <option value="priceAsc">Price ↑</option>
+          <option value="priceDesc">Price ↓</option>
+          <option value="category">Category</option>
+        </select>
+        <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
+        <button class="filter-toggle veg" id="vegToggle" onclick="toggleVeg()">🟢 Veg Only</button>
+        <button class="filter-toggle nonveg" id="nonvegToggle" onclick="toggleNonVeg()">🔴 Non-Veg Only</button>
+      </div>
+
+      <!-- Category tabs -->
+      <div class="cat-bar" id="catBar"></div>
+
+      <!-- Item count -->
+      <div class="item-count-bar" id="itemCountBar">Loading...</div>
+
+      <!-- Grid -->
+      <div class="menu-scroll">
+        <div class="menu-grid" id="menuGrid"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: ORDER PANEL -->
+    <div class="order-panel">
+      <!-- Header -->
+      <div class="order-header">
+        <div class="order-title">
+          🧾 Current Order
+          <span class="order-badge" id="orderBadge">0</span>
+        </div>
+        <button class="btn-sm danger" onclick="clearOrder()">Clear All</button>
+      </div>
+
+      <!-- Table details -->
+      <div class="table-details">
+        <div class="table-grid">
+          <div class="td-group">
+            <span class="td-label">Table #</span>
+            <input class="td-input" id="tableNum" placeholder="e.g. T-5">
+          </div>
+          <div class="td-group">
+            <span class="td-label">Customer</span>
+            <input class="td-input" id="customerName" placeholder="Name">
+          </div>
+          <div class="td-group">
+            <span class="td-label">Waiter</span>
+            <input class="td-input" id="waiterName" placeholder="Name">
+          </div>
+          <div class="td-group">
+            <span class="td-label">Payment</span>
+            <select class="td-select" id="paymentMethod">
+              <option>Cash</option>
+              <option>Card</option>
+              <option>UPI / QR</option>
+              <option>Wallet</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order items -->
+      <div class="order-items-wrap">
+        <div id="orderEmpty" class="order-empty">
+          <div class="oe-icon">🛒</div>
+          <p>No items yet. Click food cards to add.</p>
+        </div>
+        <table class="order-table" id="orderTable" style="display:none">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="orderTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Billing summary -->
+      <div class="bill-summary">
+        <div class="bill-inputs">
+          <div class="bill-input-group">
+            <span class="bill-input-label">Discount (₹)</span>
+            <input type="number" class="bill-input" id="discountInput" value="0" min="0" oninput="updateTotals()">
+          </div>
+          <div class="bill-input-group">
+            <span class="bill-input-label">GST (%)</span>
+            <input type="number" class="bill-input" id="taxInput" value="5" min="0" max="100" oninput="updateTotals()">
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="bill-row"><span class="label">Subtotal</span><span class="value" id="subtotalDisplay">₹0.00</span></div>
+        <div class="bill-row"><span class="label">Discount</span><span class="value" id="discountDisplay">-₹0.00</span></div>
+        <div class="bill-row"><span class="label" id="taxLabel">GST (5%)</span><span class="value" id="taxDisplay">₹0.00</span></div>
+        <div class="divider"></div>
+        <div class="bill-row grand">
+          <span class="label">GRAND TOTAL</span>
+          <span class="value" id="grandDisplay">₹0.00</span>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-print invoice" onclick="openPrintModal('invoice')">🖨 Print Invoice</button>
+          <button class="btn-print token" onclick="openPrintModal('token')">🏷 Print Token</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="statusbar">
+    <span class="status-msg" id="statusMsg">Ready</span>
+    <span class="status-time" id="statusTime"></span>
+  </div>
+</div>
+
+<!-- PRINT MODAL -->
+<div class="modal-overlay" id="printModal">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">Print Invoice</div>
+    <div class="modal-sub" id="modalSub">Review and confirm print.</div>
+    <div id="printPreview"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closePrintModal()">Cancel</button>
+      <button class="btn-confirm" id="modalConfirmBtn" onclick="doPrint()">🖨 Print Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT AREA -->
+<div id="printArea"></div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+/* ============================================================
+   DATA: USERS
+============================================================ */
+const USERS = {
+  admin:   { password: 'admin123', role: 'ADMIN',   fullName: 'Admin User' },
+  cashier: { password: 'cash123',  role: 'CASHIER', fullName: 'Cashier One' },
+  manager: { password: 'mgr456',   role: 'ADMIN',   fullName: 'Restaurant Manager' }
+};
+
+const RESTAURANT = {
+  name: 'The Grand Kitchen',
+  addr1: '123 Main Street, MG Road',
+  addr2: 'Ahmedabad, Gujarat — 380001',
+  phone: '+91 98765 43210',
+  gstin: 'GSTIN: 24AABCU9603R1ZX',
+  tagline: 'Thank you for dining with us! Visit us again.'
+};
+
+/* ============================================================
+   DATA: FOOD ITEMS (120+)
+============================================================ */
+const FOOD_ITEMS = [
+  // STARTERS
+  {id:1,  name:'Veg Spring Rolls',      cat:'Starters',      price:120, desc:'Crispy rolls with mixed vegetables',       veg:true},
+  {id:2,  name:'Paneer Tikka',          cat:'Starters',      price:180, desc:'Grilled paneer with spices',               veg:true},
+  {id:3,  name:'Chicken Tikka',         cat:'Starters',      price:220, desc:'Grilled chicken with tandoor spices',      veg:false},
+  {id:4,  name:'Hara Bhara Kebab',      cat:'Starters',      price:140, desc:'Spinach and peas kebab',                   veg:true},
+  {id:5,  name:'Chicken Seekh Kebab',   cat:'Starters',      price:240, desc:'Minced chicken with herbs on skewer',      veg:false},
+  {id:6,  name:'Malai Paneer Tikka',    cat:'Starters',      price:200, desc:'Creamy marinated paneer',                  veg:true},
+  {id:7,  name:'Fish Tikka',            cat:'Starters',      price:260, desc:'Marinated fish grilled in tandoor',        veg:false},
+  {id:8,  name:'Veg Manchurian Dry',    cat:'Starters',      price:130, desc:'Deep fried veg balls in sauce',            veg:true},
+  {id:9,  name:'Chilli Chicken Dry',    cat:'Starters',      price:210, desc:'Spicy fried chicken with peppers',         veg:false},
+  {id:10, name:'Soya Chilli',           cat:'Starters',      price:125, desc:'Crispy soya chunks in chilli sauce',       veg:true},
+  // SOUPS
+  {id:11, name:'Tomato Soup',           cat:'Soups',         price:90,  desc:'Fresh tomato with cream',                  veg:true},
+  {id:12, name:'Veg Hot & Sour Soup',   cat:'Soups',         price:100, desc:'Spicy tangy vegetable soup',               veg:true},
+  {id:13, name:'Chicken Sweet Corn',    cat:'Soups',         price:120, desc:'Creamy corn with chicken',                 veg:false},
+  {id:14, name:'Manchow Soup Veg',      cat:'Soups',         price:100, desc:'Noodle topped vegetable soup',             veg:true},
+  {id:15, name:'Manchow Soup Chicken',  cat:'Soups',         price:130, desc:'Noodle topped chicken soup',               veg:false},
+  {id:16, name:'Lemon Coriander Soup',  cat:'Soups',         price:95,  desc:'Light lemon-flavored clear soup',          veg:true},
+  {id:17, name:'Cream of Mushroom',     cat:'Soups',         price:110, desc:'Rich creamy mushroom blend',               veg:true},
+  // SALADS
+  {id:18, name:'Garden Fresh Salad',    cat:'Salads',        price:80,  desc:'Fresh greens with house dressing',         veg:true},
+  {id:19, name:'Caesar Salad',          cat:'Salads',        price:130, desc:'Romaine with Caesar dressing',             veg:true},
+  {id:20, name:'Greek Salad',           cat:'Salads',        price:140, desc:'Olives, feta, cucumber, tomato',           veg:true},
+  {id:21, name:'Kachumber Salad',       cat:'Salads',        price:70,  desc:'Indian style cucumber onion salad',        veg:true},
+  // INDIAN BREADS
+  {id:22, name:'Tandoori Roti',         cat:'Indian Breads', price:30,  desc:'Whole wheat bread from tandoor',           veg:true},
+  {id:23, name:'Butter Naan',           cat:'Indian Breads', price:45,  desc:'Soft leavened bread with butter',          veg:true},
+  {id:24, name:'Garlic Naan',           cat:'Indian Breads', price:55,  desc:'Naan topped with garlic and butter',       veg:true},
+  {id:25, name:'Stuffed Kulcha',        cat:'Indian Breads', price:70,  desc:'Bread stuffed with spiced filling',        veg:true},
+  {id:26, name:'Laccha Paratha',        cat:'Indian Breads', price:50,  desc:'Multi-layered flaky flatbread',            veg:true},
+  {id:27, name:'Missi Roti',            cat:'Indian Breads', price:40,  desc:'Gram flour spiced flatbread',              veg:true},
+  {id:28, name:'Puri',                  cat:'Indian Breads', price:35,  desc:'Deep fried puffed wheat bread',            veg:true},
+  // VEG CURRIES
+  {id:29, name:'Paneer Butter Masala',  cat:'Veg Curries',   price:200, desc:'Paneer in rich tomato-butter gravy',       veg:true},
+  {id:30, name:'Palak Paneer',          cat:'Veg Curries',   price:190, desc:'Paneer in spinach gravy',                  veg:true},
+  {id:31, name:'Shahi Paneer',          cat:'Veg Curries',   price:210, desc:'Paneer in royal cashew gravy',             veg:true},
+  {id:32, name:'Dal Makhani',           cat:'Veg Curries',   price:170, desc:'Black lentils slow cooked with butter',    veg:true},
+  {id:33, name:'Dal Tadka',             cat:'Veg Curries',   price:140, desc:'Yellow lentils with tempering',            veg:true},
+  {id:34, name:'Matar Paneer',          cat:'Veg Curries',   price:180, desc:'Peas and paneer in spiced gravy',          veg:true},
+  {id:35, name:'Aloo Gobi',             cat:'Veg Curries',   price:150, desc:'Potato and cauliflower curry',             veg:true},
+  {id:36, name:'Baingan Bharta',        cat:'Veg Curries',   price:160, desc:'Roasted eggplant mash',                    veg:true},
+  {id:37, name:'Chole Masala',          cat:'Veg Curries',   price:160, desc:'Spiced chickpeas curry',                   veg:true},
+  {id:38, name:'Mix Veg Curry',         cat:'Veg Curries',   price:160, desc:'Seasonal vegetables in gravy',             veg:true},
+  {id:39, name:'Kadai Paneer',          cat:'Veg Curries',   price:200, desc:'Paneer with bell peppers kadai style',     veg:true},
+  {id:40, name:'Methi Malai Matar',     cat:'Veg Curries',   price:175, desc:'Fenugreek peas in cream',                  veg:true},
+  // NON-VEG CURRIES
+  {id:41, name:'Butter Chicken',        cat:'Non-Veg Curries',price:260,desc:'Chicken in tomato butter gravy',           veg:false},
+  {id:42, name:'Chicken Tikka Masala',  cat:'Non-Veg Curries',price:270,desc:'Grilled chicken in spiced gravy',          veg:false},
+  {id:43, name:'Mutton Rogan Josh',     cat:'Non-Veg Curries',price:320,desc:'Mutton in Kashmiri spices',                veg:false},
+  {id:44, name:'Lamb Curry',            cat:'Non-Veg Curries',price:300,desc:'Slow-cooked lamb in spices',               veg:false},
+  {id:45, name:'Chicken Kadai',         cat:'Non-Veg Curries',price:250,desc:'Chicken with peppers in kadai',            veg:false},
+  {id:46, name:'Prawn Masala',          cat:'Non-Veg Curries',price:340,desc:'Prawns in spicy tomato gravy',             veg:false},
+  {id:47, name:'Fish Curry',            cat:'Non-Veg Curries',price:280,desc:'Fish in coconut-tomato gravy',             veg:false},
+  {id:48, name:'Egg Curry',             cat:'Non-Veg Curries',price:170,desc:'Boiled eggs in onion-tomato gravy',        veg:false},
+  {id:49, name:'Chicken Korma',         cat:'Non-Veg Curries',price:260,desc:'Mild chicken in cream gravy',              veg:false},
+  {id:50, name:'Mutton Keema',          cat:'Non-Veg Curries',price:290,desc:'Minced mutton with spices',                veg:false},
+  // RICE & BIRYANI
+  {id:51, name:'Steamed Rice',          cat:'Rice & Biryani', price:80,  desc:'Plain basmati steamed rice',              veg:true},
+  {id:52, name:'Jeera Rice',            cat:'Rice & Biryani', price:100, desc:'Cumin tempered basmati rice',             veg:true},
+  {id:53, name:'Veg Biryani',           cat:'Rice & Biryani', price:200, desc:'Fragrant rice with vegetables',           veg:true},
+  {id:54, name:'Chicken Biryani',       cat:'Rice & Biryani', price:280, desc:'Basmati rice with chicken dum',           veg:false},
+  {id:55, name:'Mutton Biryani',        cat:'Rice & Biryani', price:340, desc:'Slow-cooked mutton dum biryani',          veg:false},
+  {id:56, name:'Egg Biryani',           cat:'Rice & Biryani', price:200, desc:'Biryani with boiled eggs',                veg:false},
+  {id:57, name:'Prawn Biryani',         cat:'Rice & Biryani', price:360, desc:'Biryani with spiced prawns',              veg:false},
+  {id:58, name:'Veg Fried Rice',        cat:'Rice & Biryani', price:150, desc:'Stir-fried rice with vegetables',         veg:true},
+  {id:59, name:'Chicken Fried Rice',    cat:'Rice & Biryani', price:200, desc:'Fried rice with chicken pieces',          veg:false},
+  {id:60, name:'Schezwan Fried Rice',   cat:'Rice & Biryani', price:170, desc:'Spicy fried rice Schezwan style',         veg:true},
+  // CHINESE
+  {id:61, name:'Veg Noodles',           cat:'Chinese',        price:140, desc:'Stir-fried hakka noodles with vegetables',veg:true},
+  {id:62, name:'Chicken Noodles',       cat:'Chinese',        price:190, desc:'Hakka noodles with chicken',              veg:false},
+  {id:63, name:'Veg Manchurian Gravy',  cat:'Chinese',        price:160, desc:'Veg balls in Manchurian sauce',           veg:true},
+  {id:64, name:'Chilli Paneer',         cat:'Chinese',        price:190, desc:'Paneer tossed in chilli sauce',           veg:true},
+  {id:65, name:'Kung Pao Chicken',      cat:'Chinese',        price:230, desc:'Chicken with peanuts in sauce',           veg:false},
+  {id:66, name:'Honey Chilli Potato',   cat:'Chinese',        price:140, desc:'Crispy potato in sweet chilli glaze',     veg:true},
+  {id:67, name:'Schezwan Paneer',       cat:'Chinese',        price:200, desc:'Paneer in spicy Schezwan sauce',          veg:true},
+  {id:68, name:'Sweet & Sour Chicken',  cat:'Chinese',        price:220, desc:'Chicken in tangy sweet sauce',            veg:false},
+  // FAST FOOD
+  {id:69, name:'Veg Burger',            cat:'Fast Food',      price:110, desc:'Veggie patty with fresh toppings',        veg:true},
+  {id:70, name:'Chicken Burger',        cat:'Fast Food',      price:150, desc:'Grilled chicken patty burger',            veg:false},
+  {id:71, name:'French Fries',          cat:'Fast Food',      price:90,  desc:'Crispy golden potato fries',              veg:true},
+  {id:72, name:'Loaded Fries',          cat:'Fast Food',      price:130, desc:'Fries with cheese and toppings',          veg:true},
+  {id:73, name:'Veg Pizza (7 inch)',    cat:'Fast Food',      price:200, desc:'Tomato sauce, cheese, mixed veg',         veg:true},
+  {id:74, name:'Chicken Pizza (7 inch)',cat:'Fast Food',      price:250, desc:'Tomato, cheese, grilled chicken',         veg:false},
+  {id:75, name:'Veg Sandwich',          cat:'Fast Food',      price:90,  desc:'Grilled with cheese and veggies',         veg:true},
+  {id:76, name:'Club Sandwich',         cat:'Fast Food',      price:140, desc:'Multi-layer with chicken and egg',        veg:false},
+  {id:77, name:'Pav Bhaji',             cat:'Fast Food',      price:120, desc:'Spiced mashed vegetables with pav',       veg:true},
+  {id:78, name:'Veg Wrap',              cat:'Fast Food',      price:120, desc:'Grilled vegetables in tortilla wrap',     veg:true},
+  {id:79, name:'Chicken Roll',          cat:'Fast Food',      price:160, desc:'Chicken tikka wrapped in paratha',        veg:false},
+  // SOUTH INDIAN
+  {id:80, name:'Masala Dosa',           cat:'South Indian',   price:120, desc:'Crispy dosa with potato filling',         veg:true},
+  {id:81, name:'Plain Dosa',            cat:'South Indian',   price:90,  desc:'Crispy rice dosa',                        veg:true},
+  {id:82, name:'Rava Dosa',             cat:'South Indian',   price:110, desc:'Semolina-based crispy dosa',              veg:true},
+  {id:83, name:'Idli Sambar (3 pcs)',   cat:'South Indian',   price:80,  desc:'Steamed rice cakes with sambar',          veg:true},
+  {id:84, name:'Medu Vada (2 pcs)',     cat:'South Indian',   price:90,  desc:'Crispy lentil fritters',                  veg:true},
+  {id:85, name:'Uttapam',               cat:'South Indian',   price:110, desc:'Thick pancake with vegetables',           veg:true},
+  {id:86, name:'Pesarattu',             cat:'South Indian',   price:100, desc:'Green moong dal dosa',                    veg:true},
+  // BEVERAGES
+  {id:87, name:'Mango Lassi',           cat:'Beverages',      price:90,  desc:'Chilled yogurt mango smoothie',           veg:true},
+  {id:88, name:'Sweet Lassi',           cat:'Beverages',      price:70,  desc:'Chilled sweetened yogurt drink',          veg:true},
+  {id:89, name:'Masala Chaas',          cat:'Beverages',      price:60,  desc:'Spiced buttermilk',                       veg:true},
+  {id:90, name:'Fresh Lime Soda',       cat:'Beverages',      price:60,  desc:'Lime with soda, sweet or salted',         veg:true},
+  {id:91, name:'Lemon Iced Tea',        cat:'Beverages',      price:80,  desc:'Chilled tea with lemon',                  veg:true},
+  {id:92, name:'Cold Coffee',           cat:'Beverages',      price:100, desc:'Blended coffee with milk',                veg:true},
+  {id:93, name:'Hot Tea',               cat:'Beverages',      price:40,  desc:'Indian masala chai',                      veg:true},
+  {id:94, name:'Hot Coffee',            cat:'Beverages',      price:60,  desc:'Freshly brewed coffee',                   veg:true},
+  {id:95, name:'Fresh Orange Juice',    cat:'Beverages',      price:90,  desc:'Freshly squeezed orange',                 veg:true},
+  {id:96, name:'Watermelon Juice',      cat:'Beverages',      price:80,  desc:'Fresh watermelon blend',                  veg:true},
+  {id:97, name:'Coca Cola / Pepsi',     cat:'Beverages',      price:50,  desc:'Chilled soft drink',                      veg:true},
+  {id:98, name:'Mineral Water',         cat:'Beverages',      price:30,  desc:'500ml bottled water',                     veg:true},
+  {id:99, name:'Mojito (Virgin)',        cat:'Beverages',      price:120, desc:'Mint lime soda mocktail',                 veg:true},
+  // DESSERTS
+  {id:100,name:'Gulab Jamun (2 pcs)',   cat:'Desserts',       price:80,  desc:'Soft milk dumplings in syrup',            veg:true},
+  {id:101,name:'Rasgulla (2 pcs)',      cat:'Desserts',       price:80,  desc:'Spongy cheese balls in syrup',            veg:true},
+  {id:102,name:'Kheer',                 cat:'Desserts',       price:90,  desc:'Rice pudding with saffron',               veg:true},
+  {id:103,name:'Gajar Halwa',           cat:'Desserts',       price:100, desc:'Carrot pudding with ghee',                veg:true},
+  {id:104,name:'Kulfi (Malai)',          cat:'Desserts',       price:90,  desc:'Traditional Indian ice cream',            veg:true},
+  {id:105,name:'Brownie with Ice Cream',cat:'Desserts',       price:140, desc:'Warm chocolate brownie with scoop',       veg:true},
+  {id:106,name:'Vanilla Ice Cream',     cat:'Desserts',       price:80,  desc:'2 scoops of vanilla',                     veg:true},
+  {id:107,name:'Chocolate Ice Cream',   cat:'Desserts',       price:80,  desc:'2 scoops of chocolate',                   veg:true},
+  {id:108,name:'Phirni',                cat:'Desserts',       price:90,  desc:'Ground rice pudding with nuts',           veg:true},
+  {id:109,name:'Ras Malai (2 pcs)',     cat:'Desserts',       price:100, desc:'Soft cheese patties in cream',            veg:true},
+  // BREAKFAST
+  {id:110,name:'Aloo Paratha',          cat:'Breakfast',      price:80,  desc:'Stuffed potato flatbread with butter',    veg:true},
+  {id:111,name:'Paneer Paratha',        cat:'Breakfast',      price:100, desc:'Stuffed paneer flatbread',                veg:true},
+  {id:112,name:'Chole Bhature',         cat:'Breakfast',      price:120, desc:'Spicy chickpeas with fried bread',        veg:true},
+  {id:113,name:'Poha',                  cat:'Breakfast',      price:70,  desc:'Flattened rice with peanuts and veggies', veg:true},
+  {id:114,name:'Upma',                  cat:'Breakfast',      price:70,  desc:'Semolina with vegetables',                veg:true},
+  {id:115,name:'Egg Bhurji',            cat:'Breakfast',      price:90,  desc:'Spiced scrambled eggs',                   veg:false},
+  {id:116,name:'Omelette (2 eggs)',     cat:'Breakfast',      price:80,  desc:'Plain or masala omelette',                veg:false},
+  // SPECIALS
+  {id:117,name:'Tandoori Chicken',      cat:'Specials',       price:320, desc:'Half chicken marinated and tandoor-roasted',veg:false},
+  {id:118,name:'Mutton Chops',          cat:'Specials',       price:380, desc:'Grilled mutton chops with mint chutney',  veg:false},
+  {id:119,name:'Seafood Platter',       cat:'Specials',       price:500, desc:'Assorted grilled seafood',                veg:false},
+  {id:120,name:'Paneer Feast Thali',    cat:'Specials',       price:280, desc:'Complete veg thali with dessert',         veg:true},
+  {id:121,name:'Chicken Feast Thali',   cat:'Specials',       price:340, desc:'Complete non-veg thali with dessert',     veg:false},
+];
+
+/* ============================================================
+   APP STATE
+============================================================ */
+let state = {
+  currentUser: null,
+  order: [],            // [{item, qty}]
+  category: 'All',
+  search: '',
+  sortBy: 'name',
+  vegOnly: false,
+  nonvegOnly: false,
+  invoiceCounter: 1000,
+  printType: null,      // 'invoice' | 'token'
+};
+
+const CATEGORIES = ['All', ...new Set(FOOD_ITEMS.map(f => f.cat))];
+
+/* ============================================================
+   AUTH
+============================================================ */
+function handleLogin() {
+  const u = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (!u || !p) { err.textContent = '⚠ Please enter username and password'; return; }
+  const user = USERS[u];
+  if (user && user.password === p) {
+    state.currentUser = { username: u, ...user };
+    err.textContent = '';
+    document.getElementById('loginScreen').classList.add('hide');
+    document.getElementById('app').classList.add('show');
+    document.getElementById('userNameDisplay').textContent = user.fullName;
+    document.getElementById('userRoleDisplay').textContent = user.role;
+    initApp();
+    showStatus(`Welcome, ${user.fullName}!`);
+    setTimeout(() => document.getElementById('loginScreen').style.display = 'none', 500);
+  } else {
+    err.textContent = '✗ Invalid credentials. Try again.';
+    document.getElementById('loginPass').value = '';
+  }
+}
+
+function handleLogout() {
+  if (!confirm('Logout from current session?')) return;
+  state.currentUser = null;
+  state.order = [];
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginScreen').style.opacity = '0';
+  document.getElementById('loginScreen').classList.remove('hide');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  setTimeout(() => { document.getElementById('loginScreen').style.opacity = '1'; }, 50);
+}
+
+// Enter key on login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none' && !document.getElementById('loginScreen').classList.contains('hide')) {
+    handleLogin();
+  }
+});
+
+/* ============================================================
+   INIT
+============================================================ */
+function initApp() {
+  buildCategoryTabs();
+  renderMenu();
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
+function updateClock() {
+  document.getElementById('statusTime').textContent = new Date().toLocaleString('en-IN', { hour12: true });
+}
+
+/* ============================================================
+   CATEGORY TABS
+============================================================ */
+function buildCategoryTabs() {
+  const bar = document.getElementById('catBar');
+  bar.innerHTML = CATEGORIES.map(cat =>
+    `<button class="cat-btn ${cat === state.category ? 'active' : ''}" onclick="selectCategory('${cat}')">${cat}</button>`
+  ).join('');
+}
+
+function selectCategory(cat) {
+  state.category = cat;
+  buildCategoryTabs();
+  renderMenu();
+}
+
+/* ============================================================
+   FILTERS
+============================================================ */
+function handleSearch() {
+  state.search = document.getElementById('searchInput').value.toLowerCase().trim();
+  renderMenu();
+}
+
+function applyFilters() {
+  state.sortBy = document.getElementById('sortSelect').value;
+  renderMenu();
+}
+
+function toggleVeg() {
+  state.vegOnly = !state.vegOnly;
+  if (state.vegOnly) state.nonvegOnly = false;
+  document.getElementById('vegToggle').classList.toggle('active', state.vegOnly);
+  document.getElementById('nonvegToggle').classList.toggle('active', false);
+  renderMenu();
+}
+
+function toggleNonVeg() {
+  state.nonvegOnly = !state.nonvegOnly;
+  if (state.nonvegOnly) state.vegOnly = false;
+  document.getElementById('nonvegToggle').classList.toggle('active', state.nonvegOnly);
+  document.getElementById('vegToggle').classList.toggle('active', false);
+  renderMenu();
+}
+
+/* ============================================================
+   MENU RENDER
+============================================================ */
+function getFilteredItems() {
+  let items = [...FOOD_ITEMS];
+  if (state.category !== 'All') items = items.filter(f => f.cat === state.category);
+  if (state.search) items = items.filter(f =>
+    f.name.toLowerCase().includes(state.search) ||
+    f.cat.toLowerCase().includes(state.search) ||
+    f.desc.toLowerCase().includes(state.search)
+  );
+  if (state.vegOnly) items = items.filter(f => f.veg);
+  if (state.nonvegOnly) items = items.filter(f => !f.veg);
+  switch (state.sortBy) {
+    case 'priceAsc':  items.sort((a,b) => a.price - b.price); break;
+    case 'priceDesc': items.sort((a,b) => b.price - a.price); break;
+    case 'category':  items.sort((a,b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name)); break;
+    default:          items.sort((a,b) => a.name.localeCompare(b.name));
+  }
+  return items;
+}
+
+function renderMenu() {
+  const items = getFilteredItems();
+  const grid = document.getElementById('menuGrid');
+  document.getElementById('itemCountBar').textContent = `${items.length} item${items.length !== 1 ? 's' : ''} found`;
+
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽</div><p>No items found</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = items.map(item => {
+    const inOrder = state.order.find(o => o.item.id === item.id);
+    return `
+    <div class="food-card" onclick="addToOrder(${item.id})">
+      <div class="card-top">
+        <span class="veg-dot ${item.veg ? 'veg' : 'nonveg'}"></span>
+        <span class="card-cat">${item.cat}</span>
+      </div>
+      <div class="card-name">${item.name}</div>
+      <div class="card-desc">${item.desc}</div>
+      <div class="card-bottom">
+        <span class="card-price">₹${item.price}</span>
+        <button class="add-btn" onclick="event.stopPropagation();addToOrder(${item.id})">+</button>
+      </div>
+      ${inOrder ? `<div style="position:absolute;top:8px;right:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;font-family:var(--font-mono)">${inOrder.qty}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   ORDER LOGIC
+============================================================ */
+function addToOrder(id) {
+  const item = FOOD_ITEMS.find(f => f.id === id);
+  if (!item) return;
+  const existing = state.order.find(o => o.item.id === id);
+  if (existing) {
+    existing.qty++;
+    showToast(`+1 ${item.name} (×${existing.qty})`);
+  } else {
+    state.order.push({ item, qty: 1 });
+    showToast(`Added ${item.name}`);
+  }
+  renderOrder();
+  renderMenu(); // re-render to show qty badge
+}
+
+function changeQty(id, delta) {
+  const entry = state.order.find(o => o.item.id === id);
+  if (!entry) return;
+  entry.qty += delta;
+  if (entry.qty <= 0) removeFromOrder(id);
+  else { renderOrder(); renderMenu(); }
+}
+
+function removeFromOrder(id) {
+  const idx = state.order.findIndex(o => o.item.id === id);
+  if (idx !== -1) {
+    const name = state.order[idx].item.name;
+    state.order.splice(idx, 1);
+    renderOrder();
+    renderMenu();
+    showStatus(`Removed ${name}`);
+  }
+}
+
+function clearOrder() {
+  if (state.order.length > 0 && !confirm('Clear all items from the order?')) return;
+  state.order = [];
+  document.getElementById('tableNum').value = '';
+  document.getElementById('customerName').value = '';
+  document.getElementById('waiterName').value = '';
+  document.getElementById('discountInput').value = '0';
+  document.getElementById('taxInput').value = '5';
+  renderOrder();
+  renderMenu();
+  showStatus('Order cleared.');
+}
+
+function renderOrder() {
+  const tbody = document.getElementById('orderTbody');
+  const empty = document.getElementById('orderEmpty');
+  const table = document.getElementById('orderTable');
+  const badge = document.getElementById('orderBadge');
+
+  const totalQty = state.order.reduce((s, o) => s + o.qty, 0);
+  badge.textContent = totalQty;
+
+  if (state.order.length === 0) {
+    empty.style.display = 'block';
+    table.style.display = 'none';
+    updateTotals();
+    return;
+  }
+
+  empty.style.display = 'none';
+  table.style.display = 'table';
+
+  tbody.innerHTML = state.order.map((o, i) => `
+    <tr>
+      <td style="color:var(--txt3);font-family:var(--font-mono)">${i+1}</td>
+      <td style="font-weight:500">${o.item.name}</td>
+      <td>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeQty(${o.item.id},-1)">−</button>
+          <span class="qty-num">${o.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${o.item.id},1)">+</button>
+        </div>
+      </td>
+      <td style="font-family:var(--font-mono);color:var(--txt2)">₹${o.item.price}</td>
+      <td style="font-family:var(--font-mono);color:var(--accent);font-weight:600">₹${(o.item.price * o.qty).toFixed(2)}</td>
+      <td><button class="del-btn" onclick="removeFromOrder(${o.item.id})">🗑</button></td>
+    </tr>
+  `).join('');
+
+  updateTotals();
+}
+
+function updateTotals() {
+  const subtotal = state.order.reduce((s, o) => s + o.item.price * o.qty, 0);
+  const discount = parseFloat(document.getElementById('discountInput').value) || 0;
+  const taxRate  = parseFloat(document.getElementById('taxInput').value) || 0;
+  const afterDisc = Math.max(0, subtotal - discount);
+  const tax  = afterDisc * (taxRate / 100);
+  const grand = afterDisc + tax;
+
+  document.getElementById('subtotalDisplay').textContent = `₹${subtotal.toFixed(2)}`;
+  document.getElementById('discountDisplay').textContent = `-₹${discount.toFixed(2)}`;
+  document.getElementById('taxLabel').textContent = `GST (${taxRate}%)`;
+  document.getElementById('taxDisplay').textContent = `₹${tax.toFixed(2)}`;
+  document.getElementById('grandDisplay').textContent = `₹${grand.toFixed(2)}`;
+}
+
+/* ============================================================
+   PRINT LOGIC
+============================================================ */
+function getBillData() {
+  const subtotal  = state.order.reduce((s, o) => s + o.item.price * o.qty, 0);
+  const discount  = parseFloat(document.getElementById('discountInput').value) || 0;
+  const taxRate   = parseFloat(document.getElementById('taxInput').value) || 0;
+  const afterDisc = Math.max(0, subtotal - discount);
+  const tax       = afterDisc * (taxRate / 100);
+  const grand     = afterDisc + tax;
+  return {
+    invoiceNo:  ++state.invoiceCounter,
+    date:       new Date().toLocaleString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }),
+    table:      document.getElementById('tableNum').value || '—',
+    customer:   document.getElementById('customerName').value || '—',
+    waiter:     document.getElementById('waiterName').value || '—',
+    payment:    document.getElementById('paymentMethod').value,
+    items:      state.order,
+    subtotal, discount, taxRate, tax, grand,
+  };
+}
+
+function openPrintModal(type) {
+  if (state.order.length === 0) { showToast('⚠ No items in order!'); return; }
+  state.printType = type;
+  const bill = getBillData();
+  const modal = document.getElementById('printModal');
+  const preview = document.getElementById('printPreview');
+
+  document.getElementById('modalTitle').textContent = type === 'invoice' ? '🖨 Print Full Invoice' : '🏷 Print Kitchen Token';
+  document.getElementById('modalSub').textContent   = type === 'invoice'
+    ? `Invoice #${bill.invoiceNo} — ${bill.date}`
+    : `Token #${bill.invoiceNo} — Table ${bill.table}`;
+
+  preview.innerHTML = type === 'invoice' ? buildInvoiceHTML(bill) : buildTokenHTML(bill);
+  modal.classList.add('show');
+}
+
+function closePrintModal() {
+  document.getElementById('printModal').classList.remove('show');
+  state.printType = null;
+}
+
+function doPrint() {
+  if (!state.printType) return;
+  const bill = getBillData();
+  const html  = state.printType === 'invoice' ? buildInvoiceHTML(bill) : buildTokenHTML(bill);
+  const printArea = document.getElementById('printArea');
+  printArea.innerHTML = html;
+  printArea.style.display = 'block';
+
+  window.print();
+
+  setTimeout(() => {
+    printArea.style.display = 'none';
+    printArea.innerHTML = '';
+  }, 500);
+
+  closePrintModal();
+  showToast(`✓ Sent to printer!`);
+  showStatus(`Invoice #${bill.invoiceNo} printed.`);
+}
+
+/* ============================================================
+   BUILD INVOICE HTML
+============================================================ */
+function buildInvoiceHTML(bill) {
+  const rows = bill.items.map((o, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${o.item.name}</td>
+      <td>${o.item.cat}</td>
+      <td class="right">₹${o.item.price.toFixed(2)}</td>
+      <td class="right">${o.qty}</td>
+      <td class="right">₹${(o.item.price * o.qty).toFixed(2)}</td>
+    </tr>
+  `).join('');
+
+  return `
+  <div class="invoice-print">
+    <div class="inv-header">
+      <div class="inv-restaurant">${RESTAURANT.name}</div>
+      <div class="inv-addr">${RESTAURANT.addr1} &nbsp;|&nbsp; ${RESTAURANT.addr2}</div>
+      <div class="inv-addr">Phone: ${RESTAURANT.phone} &nbsp;|&nbsp; ${RESTAURANT.gstin}</div>
+    </div>
+    <div class="inv-tag">TAX INVOICE</div>
+    <div class="inv-meta">
+      <div><strong>Invoice #:</strong> ${bill.invoiceNo}</div>
+      <div><strong>Date:</strong> ${bill.date}</div>
+    </div>
+    <div class="inv-meta">
+      <div><strong>Table:</strong> ${bill.table} &nbsp;&nbsp; <strong>Waiter:</strong> ${bill.waiter}</div>
+      <div><strong>Customer:</strong> ${bill.customer} &nbsp;&nbsp; <strong>Payment:</strong> ${bill.payment}</div>
+    </div>
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Item Name</th><th>Category</th>
+          <th class="right">Rate</th><th class="right">Qty</th><th class="right">Amount</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="inv-totals">
+      <div class="inv-total-row"><span>Subtotal</span><span>₹${bill.subtotal.toFixed(2)}</span></div>
+      <div class="inv-total-row"><span>Discount</span><span>-₹${bill.discount.toFixed(2)}</span></div>
+      <div class="inv-total-row"><span>GST (${bill.taxRate}%)</span><span>₹${bill.tax.toFixed(2)}</span></div>
+      <div class="inv-grand">
+        <div class="inv-total-row"><strong>GRAND TOTAL</strong><strong>₹${bill.grand.toFixed(2)}</strong></div>
+      </div>
+    </div>
+    <div class="inv-footer">
+      <div>${RESTAURANT.tagline}</div>
+      <div style="margin-top:4px;color:#999">Powered by Restaurant POS</div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   BUILD TOKEN HTML
+============================================================ */
+function buildTokenHTML(bill) {
+  const rows = bill.items.map(o => `
+    <div class="tok-item">
+      <span class="tok-item-name">${o.item.name}</span>
+      <span class="tok-item-qty">×${o.qty}</span>
+    </div>
+  `).join('');
+
+  return `
+  <div class="token-print">
+    <div class="tok-header">
+      <div class="tok-name">${RESTAURANT.name}</div>
+      <div class="tok-phone">${RESTAURANT.phone}</div>
+    </div>
+    <div class="tok-title">KITCHEN TOKEN</div>
+    <div class="tok-num"># ${bill.invoiceNo}</div>
+    <hr class="tok-line">
+    <div class="tok-info">Table  : ${bill.table}</div>
+    <div class="tok-info">Time   : ${bill.date}</div>
+    <div class="tok-info">Waiter : ${bill.waiter}</div>
+    <hr class="tok-line">
+    <div class="tok-items">${rows}</div>
+    <hr class="tok-line">
+    <div class="tok-total">TOTAL: ₹${bill.grand.toFixed(2)} (${bill.payment})</div>
+    <div class="tok-footer">
+      ${RESTAURANT.tagline}<br>Present this token to your waiter
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   TOAST & STATUS
+============================================================ */
+let statusTimer = null;
+function showStatus(msg) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.classList.add('active');
+  if (statusTimer) clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    el.textContent = 'Ready';
+    el.classList.remove('active');
+  }, 3000);
+}
+
+function showToast(msg) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('out');
+    setTimeout(() => toast.remove(), 300);
+  }, 2000);
+}
+
+/* ============================================================
+   CLOSE MODAL ON OVERLAY CLICK
+============================================================ */
+document.getElementById('printModal').addEventListener('click', function(e) {
+  if (e.target === this) closePrintModal();
+});
+
+/* ============================================================
+   KEYBOARD SHORTCUTS
+============================================================ */
+document.addEventListener('keydown', e => {
+  if (!state.currentUser) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'p') { e.preventDefault(); openPrintModal('invoice'); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 't') { e.preventDefault(); openPrintModal('token'); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n') { e.preventDefault(); clearOrder(); }
+  if (e.key === 'Escape') closePrintModal();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') { e.preventDefault(); document.getElementById('searchInput').focus(); }
+});
+</script>
+</body>
+</html>
